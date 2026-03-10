@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Hearthvale</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0f05;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;}
+#game-canvas{width:100%;height:100%;display:block;position:absolute;top:0;left:0;touch-action:none;}
+
+/* ── TOP BAR ── */
+#top-bar{position:absolute;top:10px;left:50%;transform:translateX(-50%);
+  background:linear-gradient(135deg,rgba(20,15,8,.93),rgba(35,28,15,.88));
+  border:1px solid rgba(200,168,78,.4);border-radius:8px;padding:5px 18px;
+  color:#c8a84e;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+  z-index:10;backdrop-filter:blur(8px);text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap;}
+
+/* ── RESOURCE BAR ── */
+#res-bar{position:absolute;top:10px;right:10px;z-index:10;
+  background:rgba(15,12,6,.9);border:1px solid rgba(200,168,78,.3);border-radius:8px;
+  padding:5px 10px;display:flex;gap:9px;backdrop-filter:blur(6px);}
+.res-item{display:flex;align-items:center;gap:3px;color:#d4c4a0;font-size:11px;font-weight:600;}
+.res-icon{font-size:13px;}
+
+/* ── BOTTOM ACTION BAR ── */
+#bottom-bar{position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(0deg,rgba(10,8,4,.96) 60%,transparent);
+  padding:28px 10px 13px;z-index:10;display:flex;justify-content:center;gap:7px;}
+.action-btn{padding:9px 15px;border-radius:10px;font-size:11px;font-weight:700;cursor:pointer;
+  border:1px solid rgba(200,168,78,.4);color:#e8d8b0;min-width:72px;text-transform:uppercase;
+  letter-spacing:.7px;position:relative;outline:none;transition:transform .1s;}
+.action-btn:active{transform:scale(.95);}
+.btn-scene{background:linear-gradient(135deg,#3a4a2a,#5a6a3a);border-color:rgba(120,160,80,.4);color:#d4e8b0;}
+.btn-pack{background:linear-gradient(135deg,#4a3a2a,#6a5a3a);}
+.btn-craft{background:linear-gradient(135deg,#4a3a5a,#5a4a6a);border-color:rgba(160,120,200,.4);color:#d8c8e8;}
+.badge{position:absolute;top:-4px;right:-4px;background:#8a3a2a;border-radius:10px;padding:1px 5px;font-size:9px;color:#fff;}
+
+/* ── HOVER LABEL ── */
+#hover-label{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);
+  background:rgba(15,12,6,.9);border:1px solid rgba(200,168,78,.4);border-radius:6px;
+  padding:4px 14px;color:#e8d8a0;font-size:12px;font-weight:600;z-index:10;pointer-events:none;display:none;}
+
+/* ── GATHER BAR ── */
+#gather-panel{position:absolute;top:40%;left:50%;transform:translateX(-50%);
+  background:rgba(10,8,4,.95);border:1px solid rgba(200,168,78,.5);border-radius:10px;
+  padding:11px 22px;z-index:20;min-width:190px;text-align:center;display:none;}
+#gather-title{color:#c8a84e;font-size:12px;font-weight:700;margin-bottom:7px;}
+#gather-track{background:rgba(40,35,20,.8);border-radius:6px;height:9px;overflow:hidden;}
+#gather-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,#8a6a2a,#c8a84e);width:0%;transition:width .08s linear;}
+#gather-sub{color:#a09070;font-size:10px;margin-top:4px;}
+
+/* ── NOTIFICATION ── */
+#notif{position:absolute;top:33%;left:50%;transform:translateX(-50%);
+  background:rgba(30,50,20,.95);border:1px solid rgba(100,200,80,.5);border-radius:8px;
+  padding:7px 18px;color:#aae88a;font-size:14px;font-weight:700;z-index:30;display:none;
+  animation:slideUp .3s ease;}
+@keyframes slideUp{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* ── TRANSITION ── */
+#transition{position:absolute;inset:0;background:#000;z-index:100;display:none;
+  align-items:center;justify-content:center;}
+#transition-text{color:#c8a84e;font-size:16px;font-weight:600;letter-spacing:2px;}
+
+/* ── BUILDING PANEL ── */
+#building-panel{position:absolute;bottom:75px;left:50%;transform:translateX(-50%);
+  background:linear-gradient(180deg,rgba(25,20,10,.96),rgba(15,12,6,.98));
+  border:1px solid rgba(200,168,78,.4);border-radius:12px;padding:14px;z-index:20;
+  min-width:240px;max-width:300px;display:none;}
+#bp-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+#bp-name{color:#c8a84e;font-size:15px;font-weight:700;}
+#bp-close{background:none;border:none;color:#8a7a60;font-size:17px;cursor:pointer;}
+#bp-desc{color:#a09070;font-size:11px;margin-bottom:9px;}
+#bp-action{width:100%;padding:7px;background:linear-gradient(135deg,#5a4a2a,#8a6a3a);
+  border:1px solid rgba(200,168,78,.4);border-radius:6px;color:#e8d8b0;font-size:12px;
+  font-weight:600;cursor:pointer;display:none;}
+#bp-placeholder{color:#706050;font-size:10px;font-style:italic;}
+
+/* ── CRAFT PANEL ── */
+#craft-panel{position:absolute;inset:8% 4%;background:linear-gradient(180deg,rgba(20,16,8,.98),rgba(12,10,5,.99));
+  border:1px solid rgba(200,168,78,.4);border-radius:14px;padding:18px;z-index:50;
+  overflow-y:auto;display:none;}
+#craft-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+#craft-title{color:#c8a84e;font-size:17px;font-weight:700;}
+#craft-close{background:rgba(60,40,20,.8);border:1px solid rgba(200,168,78,.3);border-radius:6px;
+  color:#c8a84e;padding:4px 11px;cursor:pointer;font-size:12px;}
+#craft-resources{display:flex;gap:7px;margin-bottom:14px;flex-wrap:wrap;}
+.craft-res{background:rgba(40,35,20,.6);border-radius:6px;padding:3px 9px;color:#d4c4a0;font-size:11px;}
+#craft-list{}
+.recipe-row{border-radius:8px;padding:11px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;}
+.recipe-row.can{background:rgba(50,60,30,.4);border:1px solid rgba(120,180,80,.4);}
+.recipe-row.cant{background:rgba(30,25,15,.4);border:1px solid rgba(80,70,50,.2);}
+.recipe-name{color:#d4c4a0;font-size:13px;font-weight:600;}
+.recipe-cost{color:#8a7a60;font-size:10px;margin-top:2px;}
+.craft-btn{padding:5px 13px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;}
+.craft-btn.active{background:linear-gradient(135deg,#5a7a3a,#7a9a4a);border:1px solid rgba(120,180,80,.5);color:#e8f0d0;}
+.craft-btn.disabled{background:rgba(40,35,25,.5);border:1px solid rgba(60,50,35,.3);color:#605040;cursor:not-allowed;}
+
+/* ── INVENTORY ── */
+#inv-panel{position:absolute;inset:12% 6%;background:linear-gradient(180deg,rgba(20,16,8,.98),rgba(12,10,5,.99));
+  border:1px solid rgba(200,168,78,.4);border-radius:14px;padding:18px;z-index:50;display:none;}
+#inv-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+#inv-title{color:#c8a84e;font-size:17px;font-weight:700;}
+#inv-close{background:rgba(60,40,20,.8);border:1px solid rgba(200,168,78,.3);border-radius:6px;
+  color:#c8a84e;padding:4px 11px;cursor:pointer;font-size:12px;}
+#inv-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px;}
+.inv-cell{background:rgba(40,35,20,.6);border-radius:8px;padding:9px 11px;display:flex;align-items:center;gap:7px;}
+.inv-cell .ic{font-size:20px;}.inv-cell .nm{color:#d4c4a0;font-size:12px;font-weight:600;}
+.inv-cell .ct{color:#8a7a60;font-size:15px;font-weight:700;}
+#inv-crafted-label{color:#a09070;font-size:12px;margin-bottom:6px;}
+.crafted-row{background:rgba(50,45,25,.5);border-radius:6px;padding:5px 11px;color:#c8a84e;font-size:12px;margin-bottom:3px;}
+
+/* ── LOADING ── */
+#loading-screen{position:absolute;inset:0;background:#0a0f05;z-index:200;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;}
+#loading-screen h1{color:#c8a84e;font-size:28px;font-weight:800;letter-spacing:3px;margin-bottom:8px;}
+#loading-screen p{color:#8a7a60;font-size:13px;margin-bottom:20px;}
+#load-bar-track{width:200px;height:6px;background:rgba(40,35,20,.8);border-radius:4px;overflow:hidden;}
+#load-bar-fill{height:100%;background:linear-gradient(90deg,#8a6a2a,#c8a84e);width:0%;transition:width .3s;}
+#load-status{color:#706050;font-size:11px;margin-top:8px;}
+</style>
+</head>
+<body>
+
+<canvas id="game-canvas"></canvas>
+
+<!-- Loading Screen -->
+<div id="loading-screen">
+  <h1>HEARTHVALE</h1>
+  <p>Loading world assets...</p>
+  <div id="load-bar-track"><div id="load-bar-fill"></div></div>
+  <div id="load-status">Preparing...</div>
+</div>
+
+<!-- HUD -->
+<div id="top-bar">🏘 Hearthvale Village</div>
+<div id="res-bar"></div>
+<div id="hover-label"></div>
+<div id="gather-panel"><div id="gather-title"></div><div id="gather-track"><div id="gather-fill"></div></div><div id="gather-sub"></div></div>
+<div id="notif"></div>
+<div id="transition"><div id="transition-text"></div></div>
+
+<!-- Building Panel -->
+<div id="building-panel">
+  <div id="bp-header"><div id="bp-name"></div><button id="bp-close" onclick="closeBuildingPanel()">✕</button></div>
+  <div id="bp-desc"></div>
+  <button id="bp-action" onclick="openCraftFromBuilding()">Open Crafting</button>
+  <div id="bp-placeholder">More features coming soon...</div>
+</div>
+
+<!-- Craft Panel -->
+<div id="craft-panel">
+  <div id="craft-header"><div id="craft-title">⚒ Crafting</div><button id="craft-close" onclick="closeCraft()">Close</button></div>
+  <div id="craft-resources"></div>
+  <div id="craft-list"></div>
+</div>
+
+<!-- Inventory Panel -->
+<div id="inv-panel">
+  <div id="inv-header"><div id="inv-title">🎒 Inventory</div><button id="inv-close" onclick="closeInventory()">Close</button></div>
+  <div id="inv-grid"></div>
+  <div id="inv-crafted-label" style="display:none">Crafted Items</div>
+  <div id="inv-crafted"></div>
+</div>
+
+<!-- Bottom Bar -->
+<div id="bottom-bar">
+  <button class="action-btn btn-scene" id="btn-scene" onclick="toggleScene()">⛰ Forest</button>
+  <button class="action-btn btn-pack" id="btn-pack" onclick="openInventory()">🎒 Pack</button>
+  <button class="action-btn btn-craft" onclick="openCraft()">⚒ Craft</button>
+</div>
+
+<!-- THREE.JS + GLTF LOADER from CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ══════════════════════════════════════════════════
+   GLTF LOADER — inline minimal version for r128
+   ══════════════════════════════════════════════════ */
+// We'll load GLTFLoader from a compatible CDN
+</script>
+<script type="module">
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/loaders/GLTFLoader.js';
+
+/* ══════════════════════════════════════════════════
+   HEARTHVALE — FULL 3D GAME ENGINE
+   ══════════════════════════════════════════════════ */
+
+// ─── CONFIGURATION ───────────────────────────────
+// ★★★ CHANGE THIS to your GitHub Pages base URL ★★★
+const ASSET_BASE = 'https://aizen993.github.io/Hearthvale-Assets/';
+
+const GLB_FILES = {
+  forest_map:   'Meshy_AI_stylized_fantasy_fore_0310071903_texture.glb',
+  front_map:    'Meshy_AI_stylized_fantasy_fron_0310072437_texture.glb',
+  alchemy_bld:  'Meshy_AI_stylized_fantasy_alch_0310072417_texture.glb',
+  crafting_bld: 'Meshy_AI_stylized_fantasy_craf_0310072256_texture.glb',
+  city_map:     'city1_model.glb',
+};
+
+// ─── GAME CONSTANTS ──────────────────────────────
+const HERO_SPEED = 3.8;
+const GATHER_TIME = 2200;
+const CAM_H = 12, CAM_D = 14;
+
+const RECIPES = {
+  'Healing Salve':      {Herbs:3,Mushrooms:1},
+  'Mystic Lantern Oil': {Herbs:2,Glowcaps:2},
+  'Ironbark Plank':     {Wood:4},
+  'Forest Essence':     {Herbs:2,Mushrooms:2,Glowcaps:1},
+  'Sturdy Rope':        {Wood:2,Herbs:2},
+};
+const RES_ICONS = {Herbs:'🌿',Wood:'🪵',Mushrooms:'🍄',Glowcaps:'💎'};
+
+const FOREST_NODES = [
+  {id:'herb1',type:'Herbs',pos:[6,0,-4],label:'Wild Herbs'},
+  {id:'herb2',type:'Herbs',pos:[-8,0,6],label:'Moonpetal Herbs'},
+  {id:'wood1',type:'Wood',pos:[10,0,8],label:'Fallen Branch'},
+  {id:'wood2',type:'Wood',pos:[-5,0,-10],label:'Old Stump'},
+  {id:'mush1',type:'Mushrooms',pos:[-12,0,-3],label:'Mushroom Ring'},
+  {id:'mush2',type:'Mushrooms',pos:[3,0,12],label:'Cave Fungi'},
+  {id:'glow1',type:'Glowcaps',pos:[-9,0,-9],label:'Glowcap Cluster'},
+  {id:'glow2',type:'Glowcaps',pos:[12,0,-8],label:'Luminous Patch'},
+];
+
+const VILLAGE_BUILDINGS = [
+  {id:'blacksmith',name:'Blacksmith',pos:[-6,0,-4],color:0x8b4513,roof:0x5c2e00,sz:[3,2.8,3.5]},
+  {id:'alchemy',name:'Alchemy Lab',pos:[6,0,-5],color:0x4a3560,roof:0x2d1845,sz:[2.8,3,3]},
+  {id:'crafting',name:'Workshop',pos:[-7,0,5],color:0x6b5030,roof:0x4a3520,sz:[3.5,2.5,3]},
+  {id:'store',name:'General Store',pos:[7,0,4],color:0x5a6a4a,roof:0x3a4a2a,sz:[3,2.6,3.2]},
+  {id:'townhall',name:'Town Hall',pos:[0,0,-9],color:0x7a6a5a,roof:0x4a3a2a,sz:[4,3.5,4]},
+];
+
+// ─── GAME STATE ──────────────────────────────────
+const inventory = {Herbs:0,Wood:0,Mushrooms:0,Glowcaps:0};
+const craftedItems = {};
+const buildingLevels = {blacksmith:1,alchemy:1,crafting:1,store:1,townhall:1};
+let currentSceneName = 'village';
+let gatheredNodes = new Set();
+let gatherState = null;  // {nodeId,type,label,start}
+let walkTarget = null;
+let isWalking = false;
+let walkTime = 0;
+let pendingAction = null; // {type:'gather'|'building'|'exit',data}
+let notifTimer = null;
+let glbModels = {};
+
+// ─── DOM REFS ────────────────────────────────────
+const $topBar = document.getElementById('top-bar');
+const $resBar = document.getElementById('res-bar');
+const $hoverLabel = document.getElementById('hover-label');
+const $gatherPanel = document.getElementById('gather-panel');
+const $gatherTitle = document.getElementById('gather-title');
+const $gatherFill = document.getElementById('gather-fill');
+const $gatherSub = document.getElementById('gather-sub');
+const $notif = document.getElementById('notif');
+const $transition = document.getElementById('transition');
+const $transText = document.getElementById('transition-text');
+const $bpPanel = document.getElementById('building-panel');
+const $craftPanel = document.getElementById('craft-panel');
+const $invPanel = document.getElementById('inv-panel');
+const $btnScene = document.getElementById('btn-scene');
+const $loadScreen = document.getElementById('loading-screen');
+const $loadFill = document.getElementById('load-bar-fill');
+const $loadStatus = document.getElementById('load-status');
+
+// ─── THREE.JS SETUP ─────────────────────────────
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 200);
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+const clock = new THREE.Clock();
+
+// ─── SCENES ──────────────────────────────────────
+const forestScene = new THREE.Scene();
+forestScene.background = new THREE.Color(0x1a2a15);
+forestScene.fog = new THREE.FogExp2(0x1a3020, 0.022);
+
+const villageScene = new THREE.Scene();
+villageScene.background = new THREE.Color(0x5a8aaa);
+villageScene.fog = new THREE.FogExp2(0x88aabb, 0.018);
+
+// ─── PROCEDURAL BUILDERS ────────────────────────
+
+function makeGroundTexture(isForest) {
+  const c = document.createElement('canvas'); c.width=512; c.height=512;
+  const ctx = c.getContext('2d');
+  if (isForest) {
+    const g = ctx.createRadialGradient(256,256,0,256,256,360);
+    g.addColorStop(0,'#3a5a2a'); g.addColorStop(.5,'#2d4a1f'); g.addColorStop(1,'#1a3010');
+    ctx.fillStyle=g; ctx.fillRect(0,0,512,512);
+    for(let i=0;i<6000;i++){ctx.fillStyle=`rgba(${50+Math.random()*40},${70+Math.random()*50},${30+Math.random()*30},${.3+Math.random()*.3})`;ctx.fillRect(Math.random()*512,Math.random()*512,2+Math.random()*3,2+Math.random()*3);}
+    ctx.strokeStyle='#5a7040';ctx.lineWidth=18;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(256,480);ctx.bezierCurveTo(200,350,300,250,256,100);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(256,300);ctx.bezierCurveTo(350,280,400,200,460,180);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(256,300);ctx.bezierCurveTo(150,260,80,220,30,256);ctx.stroke();
+  } else {
+    const g = ctx.createRadialGradient(256,256,0,256,256,360);
+    g.addColorStop(0,'#7a6a50');g.addColorStop(.3,'#5a5030');g.addColorStop(.7,'#4a5a2a');g.addColorStop(1,'#3a4a20');
+    ctx.fillStyle=g;ctx.fillRect(0,0,512,512);
+    for(let i=0;i<4000;i++){ctx.fillStyle=`rgba(${80+Math.random()*50},${70+Math.random()*40},${50+Math.random()*30},.3)`;ctx.fillRect(Math.random()*512,Math.random()*512,2+Math.random()*4,2+Math.random()*4);}
+    ctx.strokeStyle='#8a7a60';ctx.lineWidth=22;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(256,480);ctx.lineTo(256,30);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(30,256);ctx.lineTo(480,256);ctx.stroke();
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+function addGround(scene, isForest) {
+  const sz = isForest?40:30;
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(sz,sz),
+    new THREE.MeshStandardMaterial({map:makeGroundTexture(isForest),roughness:.95})
+  );
+  mesh.rotation.x=-Math.PI/2; mesh.receiveShadow=true; mesh.name='ground';
+  scene.add(mesh);
+}
+
+function makeTree(x,z,scale=1){
+  const g=new THREE.Group();g.position.set(x,0,z);
+  const th=(2+Math.random()*1.5)*scale, tr=(.2+Math.random()*.15)*scale;
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(tr*.7,tr,th,7),new THREE.MeshStandardMaterial({color:0x5a3a1a,roughness:.9}));
+  trunk.position.y=th/2;trunk.castShadow=true;g.add(trunk);
+  for(let i=0;i<3;i++){
+    const r=(1.2+Math.random()*.8-i*.25)*scale;
+    const cc=new THREE.Color().setHSL(.28+Math.random()*.08,.5+Math.random()*.3,.25+Math.random()*.15);
+    const canopy=new THREE.Mesh(new THREE.SphereGeometry(r,7,5),new THREE.MeshStandardMaterial({color:cc,roughness:.8}));
+    canopy.position.set((Math.random()-.5)*.5*scale,th+.5*scale+i*.6*scale,(Math.random()-.5)*.5*scale);
+    canopy.castShadow=true;g.add(canopy);
+  }
+  return g;
+}
+
+function makeGiantTree(x,z){
+  const g=new THREE.Group();g.position.set(x,0,z);
+  const mat=new THREE.MeshStandardMaterial({color:0x4a2a0a,roughness:.95});
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.3,.8,6,9),mat);
+  trunk.position.y=3;trunk.castShadow=true;g.add(trunk);
+  for(let i=0;i<5;i++){const a=(i/5)*Math.PI*2;const root=new THREE.Mesh(new THREE.CylinderGeometry(.05,.2,2,5),mat);root.position.set(Math.cos(a)*.7,.3,Math.sin(a)*.7);root.rotation.z=Math.cos(a)*.6;root.rotation.x=Math.sin(a)*.6;g.add(root);}
+  for(let i=0;i<6;i++){const r=2.5-i*.2;const cc=new THREE.Color().setHSL(.3+Math.random()*.06,.55,.2+Math.random()*.1);const c=new THREE.Mesh(new THREE.SphereGeometry(r,9,7),new THREE.MeshStandardMaterial({color:cc,roughness:.8}));c.position.set((Math.random()-.5)*2,6+i*.5,(Math.random()-.5)*2);c.castShadow=true;g.add(c);}
+  return g;
+}
+
+function makeRock(x,z,s=1){
+  const geo=new THREE.DodecahedronGeometry(.4*s,1);
+  const p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){p.setY(i,p.getY(i)*.5);p.setX(i,p.getX(i)+(Math.random()-.5)*.15*s);p.setZ(i,p.getZ(i)+(Math.random()-.5)*.15*s);}
+  geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x6a6a5a,roughness:.95}));
+  m.position.set(x,.15*s,z);m.rotation.y=Math.random()*Math.PI;m.castShadow=true;return m;
+}
+
+function makeLantern(x,z){
+  const g=new THREE.Group();g.position.set(x,0,z);
+  g.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,2.2,6),new THREE.MeshStandardMaterial({color:0x3a2a15})),{position:new THREE.Vector3(0,1.1,0)}));
+  const lb=new THREE.Mesh(new THREE.OctahedronGeometry(.2,0),new THREE.MeshStandardMaterial({color:0xffaa33,emissive:0xff8800,emissiveIntensity:.8,transparent:true,opacity:.85}));
+  lb.position.y=2.4;lb.name='lanternGlow';g.add(lb);
+  const pl=new THREE.PointLight(0xff9933,.8,6);pl.position.y=2.4;g.add(pl);
+  return g;
+}
+
+function makeBridge(x,z,ry=0,len=4){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;
+  const pm=new THREE.MeshStandardMaterial({color:0x6a4a2a,roughness:.9});
+  for(let i=0;i<Math.floor(len/.35);i++){const p=new THREE.Mesh(new THREE.BoxGeometry(1.2,.08,.3),pm);p.position.set(0,.3,-len/2+i*.35);g.add(p);}
+  const rm=new THREE.MeshStandardMaterial({color:0x5a3a1a});
+  [-.55,.55].forEach(xo=>{
+    const r=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,len,5),rm);r.position.set(xo,.8,0);r.rotation.x=Math.PI/2;g.add(r);
+    for(let j=0;j<4;j++){const p=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,.6,5),rm);p.position.set(xo,.55,-len/2+(j+.5)*(len/4));g.add(p);}
+  });
+  const w=new THREE.Mesh(new THREE.PlaneGeometry(2,len+1),new THREE.MeshStandardMaterial({color:0x2a5a7a,transparent:true,opacity:.5,roughness:.2}));
+  w.rotation.x=-Math.PI/2;w.position.y=.02;g.add(w);
+  return g;
+}
+
+function makeStream(scene){
+  const curve=new THREE.CatmullRomCurve3([[-18,.03,-5],[-8,.03,-2],[-2,.03,0],[4,.03,3],[14,.03,6],[20,.03,4]].map(p=>new THREE.Vector3(...p)));
+  const pts=curve.getPoints(50);
+  const verts=[],uvs=[],w=1.2;
+  for(let i=0;i<pts.length-1;i++){
+    const p0=pts[i],p1=pts[i+1];const dir=new THREE.Vector3().subVectors(p1,p0).normalize();
+    const perp=new THREE.Vector3(-dir.z,0,dir.x).multiplyScalar(w/2);
+    const a=p0.clone().add(perp),b=p0.clone().sub(perp),c=p1.clone().add(perp),d=p1.clone().sub(perp);
+    verts.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z,b.x,b.y,b.z,d.x,d.y,d.z,c.x,c.y,c.z);
+    const u0=i/pts.length,u1=(i+1)/pts.length;uvs.push(u0,0,u0,1,u1,0,u0,1,u1,1,u1,0);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x3a7aaa,transparent:true,opacity:.55,roughness:.1,metalness:.3}));
+  m.name='stream';scene.add(m);
+}
+
+function makeGatherNode(node){
+  const g=new THREE.Group();g.position.set(node.pos[0],0,node.pos[2]);
+  g.userData={nodeId:node.id,type:node.type,label:node.label};
+  const cols={Herbs:0x55aa44,Wood:0x8a5a2a,Mushrooms:0xcc8844,Glowcaps:0x44ddcc};
+  const col=cols[node.type]||0xffffff;
+  if(node.type==='Herbs'){
+    for(let i=0;i<5;i++){const s=new THREE.Mesh(new THREE.ConeGeometry(.08,.35,5),new THREE.MeshStandardMaterial({color:new THREE.Color(col).offsetHSL(Math.random()*.05,0,Math.random()*.1)}));s.position.set((Math.random()-.5)*.5,.18,(Math.random()-.5)*.5);s.rotation.z=(Math.random()-.5)*.3;g.add(s);}
+    const f=new THREE.Mesh(new THREE.SphereGeometry(.1,6,4),new THREE.MeshStandardMaterial({color:0xee66aa,emissive:0xaa3366,emissiveIntensity:.3}));f.position.y=.35;g.add(f);
+  } else if(node.type==='Wood'){
+    const l=new THREE.Mesh(new THREE.CylinderGeometry(.15,.18,1.5,7),new THREE.MeshStandardMaterial({color:col,roughness:.9}));l.position.y=.15;l.rotation.z=Math.PI/2;l.rotation.y=Math.random();g.add(l);
+    const b=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,.8,5),new THREE.MeshStandardMaterial({color:col,roughness:.9}));b.position.set(.3,.08,.3);b.rotation.z=Math.PI/2+.4;g.add(b);
+  } else if(node.type==='Mushrooms'){
+    for(let i=0;i<4;i++){const mg=new THREE.Group();
+      mg.add(new THREE.Mesh(new THREE.CylinderGeometry(.04,.06,.2,5),new THREE.MeshStandardMaterial({color:0xeeddcc})));
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(.12+Math.random()*.06,7,4,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:new THREE.Color(col).offsetHSL(Math.random()*.05,0,0)}));
+      cap.position.y=.1;mg.add(cap);mg.position.set((Math.random()-.5)*.5,.1,(Math.random()-.5)*.5);mg.scale.setScalar(.8+Math.random()*.5);g.add(mg);}
+  } else if(node.type==='Glowcaps'){
+    for(let i=0;i<3;i++){const mg=new THREE.Group();
+      mg.add(new THREE.Mesh(new THREE.CylinderGeometry(.03,.05,.25,5),new THREE.MeshStandardMaterial({color:0x88ccbb})));
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(.1+Math.random()*.05,7,4,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:col,emissive:0x22aa88,emissiveIntensity:.6,transparent:true,opacity:.85}));
+      cap.position.y=.12;mg.add(cap);mg.position.set((Math.random()-.5)*.4,.12,(Math.random()-.5)*.4);g.add(mg);}
+    g.add(Object.assign(new THREE.PointLight(0x44ddbb,.4,3),{position:new THREE.Vector3(0,.3,0)}));
+  }
+  return g;
+}
+
+function makeBuilding(b){
+  const g=new THREE.Group();g.position.set(b.pos[0],0,b.pos[2]);
+  g.userData={buildingId:b.id,name:b.name};
+  const [w,h,d]=b.sz;
+  // Foundation
+  const f=new THREE.Mesh(new THREE.BoxGeometry(w+.3,.15,d+.3),new THREE.MeshStandardMaterial({color:0x5a5a4a}));
+  f.position.y=.075;g.add(f);
+  // Walls
+  const walls=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:b.color,roughness:.85}));
+  walls.position.y=h/2+.15;walls.castShadow=true;g.add(walls);
+  // Roof
+  const rh=1.2;const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.75,rh,4),new THREE.MeshStandardMaterial({color:b.roof,roughness:.7}));
+  roof.position.y=h+.15+rh/2;roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
+  // Door
+  const door=new THREE.Mesh(new THREE.BoxGeometry(.5,.9,.05),new THREE.MeshStandardMaterial({color:0x3a2a15}));
+  door.position.set(0,.6,d/2+.03);g.add(door);
+  // Windows
+  const wm=new THREE.MeshStandardMaterial({color:0xffdd88,emissive:0xffaa44,emissiveIntensity:.4});
+  [-1,1].forEach(s=>{const win=new THREE.Mesh(new THREE.BoxGeometry(.4,.4,.05),wm);win.position.set(s*w*.3,h*.6,d/2+.03);g.add(win);});
+  // Chimney
+  if(b.id==='blacksmith'||b.id==='alchemy'){const ch=new THREE.Mesh(new THREE.BoxGeometry(.3,1.2,.3),new THREE.MeshStandardMaterial({color:0x5a4a3a}));ch.position.set(w*.3,h+.6,-d*.3);g.add(ch);}
+  // Flag on townhall
+  if(b.id==='townhall'){
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,2,5),new THREE.MeshStandardMaterial({color:0x8a7a60}));pole.position.set(0,h+rh+1,0);g.add(pole);
+    const flag=new THREE.Mesh(new THREE.PlaneGeometry(.6,.4),new THREE.MeshStandardMaterial({color:0xcc3333,side:THREE.DoubleSide}));flag.position.set(.35,h+rh+1.5,0);flag.name='flag';g.add(flag);
+  }
+  return g;
+}
+
+function makeHero(){
+  const g=new THREE.Group();
+  // Body
+  g.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(.2,.25,.7,7),new THREE.MeshStandardMaterial({color:0x3a6a3a})),{position:new THREE.Vector3(0,.7,0),castShadow:true}));
+  // Cloak
+  g.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(.28,.32,.65,7,1,true),new THREE.MeshStandardMaterial({color:0x2a5a2a,side:THREE.DoubleSide})),{position:new THREE.Vector3(0,.68,0)}));
+  // Head
+  g.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(.18,7,5),new THREE.MeshStandardMaterial({color:0xddb88a})),{position:new THREE.Vector3(0,1.22,0),castShadow:true}));
+  // Hood
+  g.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(.22,7,5,0,Math.PI*2,0,Math.PI*.6),new THREE.MeshStandardMaterial({color:0x1a4a1a})),{position:new THREE.Vector3(0,1.28,0)}));
+  // Eyes
+  [-0.06,.06].forEach(xo=>{g.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(.025,5,4),new THREE.MeshStandardMaterial({color:0x222222})),{position:new THREE.Vector3(xo,1.24,.16)}));});
+  // Legs
+  const legs=[];
+  [-.08,.08].forEach(xo=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.35,5),new THREE.MeshStandardMaterial({color:0x4a3a2a}));l.position.set(xo,.18,0);l.castShadow=true;g.add(l);legs.push(l);});
+  // Boots
+  [-.08,.08].forEach(xo=>{g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(.1,.06,.14),new THREE.MeshStandardMaterial({color:0x3a2a1a})),{position:new THREE.Vector3(xo,.03,.02)}));});
+  // Arms
+  const arms=[];
+  [-.28,.28].forEach(xo=>{const a=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,.4,5),new THREE.MeshStandardMaterial({color:0x2a5a2a}));a.position.set(xo,.8,0);g.add(a);arms.push(a);});
+  // Backpack
+  g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(.25,.3,.15),new THREE.MeshStandardMaterial({color:0x6a4a2a})),{position:new THREE.Vector3(0,.8,-.22)}));
+  g.userData.legs=legs;g.userData.arms=arms;g.scale.setScalar(.85);
+  return g;
+}
+
+function makeForestParticles(scene){
+  const n=60;const geo=new THREE.BufferGeometry();
+  const pos=new Float32Array(n*3),col=new Float32Array(n*3);
+  for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*30;pos[i*3+1]=1+Math.random()*5;pos[i*3+2]=(Math.random()-.5)*30;
+    const c=new THREE.Color().setHSL(.2+Math.random()*.15,.6,.6+Math.random()*.3);col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:.08,vertexColors:true,transparent:true,opacity:.6}));
+  pts.name='forestParticles';scene.add(pts);return pts;
+}
+
+// ─── BUILD FOREST SCENE ──────────────────────────
+function buildForest(){
+  // Lighting
+  forestScene.add(new THREE.AmbientLight(0x334433,.5));
+  const sun=new THREE.DirectionalLight(0xffeecc,.7);sun.position.set(8,15,5);sun.castShadow=true;
+  sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-20;sun.shadow.camera.right=20;sun.shadow.camera.top=20;sun.shadow.camera.bottom=-20;
+  forestScene.add(sun);forestScene.add(Object.assign(new THREE.DirectionalLight(0x88aaff,.2),{position:new THREE.Vector3(-5,8,-3)}));
+  addGround(forestScene,true);makeStream(forestScene);
+
+  // Giant trees
+  [[-14,-12],[15,-10],[-16,8],[17,12],[0,-16]].forEach(([x,z])=>forestScene.add(makeGiantTree(x,z)));
+
+  // Trees (avoid gather nodes)
+  const tp=[];
+  for(let i=0;i<30;i++){
+    let x,z,ok;
+    do{x=(Math.random()-.5)*34;z=(Math.random()-.5)*34;ok=true;
+      if(Math.abs(x)<2&&Math.abs(z)<2)ok=false;
+      for(const n of FOREST_NODES)if(Math.hypot(x-n.pos[0],z-n.pos[2])<2.2)ok=false;
+      for(const t of tp)if(Math.hypot(x-t[0],z-t[1])<2)ok=false;
+    }while(!ok);
+    tp.push([x,z]);forestScene.add(makeTree(x,z,.7+Math.random()*.6));
+  }
+
+  // Rocks
+  for(let i=0;i<15;i++)forestScene.add(makeRock((Math.random()-.5)*30,(Math.random()-.5)*30,.5+Math.random()*1.5));
+
+  // Lanterns
+  [[-3,-6],[4,2],[-6,3],[8,-2],[0,8],[-10,-6]].forEach(([x,z])=>forestScene.add(makeLantern(x,z)));
+
+  // Bridges
+  forestScene.add(makeBridge(-2,0,.3,3));forestScene.add(makeBridge(5,4,-.5,2.5));
+
+  // Gather nodes
+  FOREST_NODES.forEach(n=>{const m=makeGatherNode(n);forestScene.add(m);forestNodeMeshes.push(m);});
+
+  // Particles
+  forestParticles=makeForestParticles(forestScene);
+
+  // Exit portal
+  const exitGeo=new THREE.TorusGeometry(.6,.08,8,24);
+  exitToVillage=new THREE.Mesh(exitGeo,new THREE.MeshStandardMaterial({color:0xffcc44,emissive:0xffaa22,emissiveIntensity:.5}));
+  exitToVillage.rotation.x=-Math.PI/2;exitToVillage.position.set(0,.1,17);exitToVillage.name='exitToVillage';
+  forestScene.add(exitToVillage);
+  // Sign post
+  const sg=new THREE.Group();sg.position.set(1.2,0,17);
+  sg.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,1.5,5),new THREE.MeshStandardMaterial({color:0x5a3a1a})),{position:new THREE.Vector3(0,.75,0)}));
+  sg.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(1,.3,.05),new THREE.MeshStandardMaterial({color:0x6a4a2a})),{position:new THREE.Vector3(0,1.4,0)}));
+  forestScene.add(sg);
+
+  // Hero
+  forestHero=makeHero();forestHero.position.set(0,0,14);forestScene.add(forestHero);
+}
+
+// ─── BUILD VILLAGE SCENE ─────────────────────────
+function buildVillage(){
+  villageScene.add(new THREE.AmbientLight(0x667788,.6));
+  const sun=new THREE.DirectionalLight(0xffeedd,.9);sun.position.set(6,12,4);sun.castShadow=true;
+  sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-15;sun.shadow.camera.right=15;sun.shadow.camera.top=15;sun.shadow.camera.bottom=-15;
+  villageScene.add(sun);
+  addGround(villageScene,false);
+
+  // Buildings
+  VILLAGE_BUILDINGS.forEach(b=>{const m=makeBuilding(b);villageScene.add(m);villageBuildingMeshes.push(m);});
+
+  // Deco trees
+  [[4,-10],[-4,-10],[-11,0],[11,0],[4,10],[-4,10]].forEach(([x,z])=>villageScene.add(makeTree(x,z,.6)));
+
+  // Well
+  villageScene.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(.5,.6,.5,12),new THREE.MeshStandardMaterial({color:0x7a7a6a})),{position:new THREE.Vector3(0,.25,0)}));
+  villageScene.add(Object.assign(new THREE.Mesh(new THREE.ConeGeometry(.7,.6,4),new THREE.MeshStandardMaterial({color:0x5a3a1a})),{position:new THREE.Vector3(0,1.2,0),rotation:new THREE.Euler(0,Math.PI/4,0)}));
+
+  // Exit portal to forest
+  exitToForest=new THREE.Mesh(new THREE.TorusGeometry(.6,.08,8,24),new THREE.MeshStandardMaterial({color:0x44cc44,emissive:0x22aa22,emissiveIntensity:.5}));
+  exitToForest.rotation.x=-Math.PI/2;exitToForest.position.set(0,.1,13);exitToForest.name='exitToForest';
+  villageScene.add(exitToForest);
+
+  // Fence
+  for(let i=-4;i<=4;i++){villageScene.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(.03,.04,.6,5),new THREE.MeshStandardMaterial({color:0x6a5030})),{position:new THREE.Vector3(i*1.2,.3,12)}));}
+
+  // Hero
+  villageHero=makeHero();villageHero.position.set(0,0,8);villageScene.add(villageHero);
+}
+
+// ─── LOAD GLB ASSETS ─────────────────────────────
+const loader = new GLTFLoader();
+let glbLoadCount = 0;
+const glbTotal = Object.keys(GLB_FILES).length;
+
+function tryLoadGLBs(){
+  const keys = Object.keys(GLB_FILES);
+  let loaded = 0;
+
+  keys.forEach(key => {
+    const url = ASSET_BASE + GLB_FILES[key];
+    $loadStatus.textContent = `Loading ${key}...`;
+
+    loader.load(url,
+      (gltf) => {
+        glbModels[key] = gltf.scene;
+        loaded++;
+        $loadFill.style.width = `${30 + (loaded/keys.length)*60}%`;
+        $loadStatus.textContent = `Loaded ${key} (${loaded}/${keys.length})`;
+
+        // Place GLB models into scenes
+        placeGLBModel(key, gltf.scene.clone());
+
+        if(loaded >= keys.length) finishLoading();
+      },
+      (xhr) => {
+        // progress
+      },
+      (err) => {
+        console.warn(`GLB ${key} not found at ${url}, using procedural fallback`);
+        loaded++;
+        $loadFill.style.width = `${30 + (loaded/keys.length)*60}%`;
+        if(loaded >= keys.length) finishLoading();
+      }
+    );
+  });
+
+  // Timeout fallback — if GLBs don't load in 8s, proceed anyway
+  setTimeout(()=>{if($loadScreen.style.display!=='none') finishLoading();}, 8000);
+}
+
+function placeGLBModel(key, model){
+  model.traverse(child=>{
+    if(child.isMesh){child.castShadow=true;child.receiveShadow=true;}
+  });
+
+  if(key === 'forest_map'){
+    // Place forest GLB as environment backdrop
+    model.scale.setScalar(2.5);
+    model.position.set(0, -0.5, -8);
+    forestScene.add(model);
+  }
+  if(key === 'front_map'){
+    model.scale.setScalar(2.5);
+    model.position.set(15, -0.5, 0);
+    forestScene.add(model);
+  }
+  if(key === 'alchemy_bld'){
+    // Replace procedural alchemy lab
+    model.scale.setScalar(1.2);
+    model.position.set(6, 0, -5);
+    villageScene.add(model);
+  }
+  if(key === 'crafting_bld'){
+    model.scale.setScalar(1.2);
+    model.position.set(-7, 0, 5);
+    villageScene.add(model);
+  }
+  if(key === 'city_map'){
+    model.scale.setScalar(2);
+    model.position.set(0, -0.3, -5);
+    villageScene.add(model);
+  }
+}
+
+// ─── SCENE VARIABLES ─────────────────────────────
+let forestHero, villageHero;
+let forestNodeMeshes = [];
+let villageBuildingMeshes = [];
+let forestParticles;
+let exitToVillage, exitToForest;
+
+// ─── INIT ────────────────────────────────────────
+function init(){
+  $loadFill.style.width = '10%';
+  $loadStatus.textContent = 'Building forest...';
+  buildForest();
+  $loadFill.style.width = '20%';
+  $loadStatus.textContent = 'Building village...';
+  buildVillage();
+  $loadFill.style.width = '30%';
+  $loadStatus.textContent = 'Loading 3D assets...';
+  tryLoadGLBs();
+  updateResBar();
+}
+
+function finishLoading(){
+  $loadFill.style.width = '100%';
+  $loadStatus.textContent = 'Ready!';
+  setTimeout(()=>{$loadScreen.style.display='none';positionCamera(villageHero);animate();},400);
+}
+
+function positionCamera(hero){
+  camera.position.set(hero.position.x, hero.position.y+CAM_H, hero.position.z+CAM_D);
+  camera.lookAt(hero.position.x, hero.position.y+.5, hero.position.z);
+}
+
+// ─── UI UPDATES ──────────────────────────────────
+function updateResBar(){
+  $resBar.innerHTML = Object.entries(inventory).map(([k,v])=>`<div class="res-item"><span class="res-icon">${RES_ICONS[k]}</span>${v}</div>`).join('');
+  // Badge
+  const total = Object.values(inventory).reduce((a,b)=>a+b,0);
+  const badge = document.querySelector('#btn-pack .badge');
+  if(badge) badge.remove();
+  if(total>0){const b=document.createElement('span');b.className='badge';b.textContent=total;document.getElementById('btn-pack').appendChild(b);}
+}
+
+function notify(msg){
+  $notif.textContent=msg;$notif.style.display='block';
+  clearTimeout(notifTimer);notifTimer=setTimeout(()=>{$notif.style.display='none';},2000);
+}
+
+function showGather(label,type,progress){
+  $gatherPanel.style.display='block';$gatherTitle.textContent=`Gathering ${label}...`;
+  $gatherFill.style.width=`${progress*100}%`;$gatherSub.textContent=`${RES_ICONS[type]||''} ${type}`;
+}
+function hideGather(){$gatherPanel.style.display='none';}
+
+// ─── BUILDING PANEL ──────────────────────────────
+let activeBuildingId = null;
+function openBuildingPanel(data){
+  activeBuildingId = data.buildingId;
+  document.getElementById('bp-name').textContent = data.name;
+  const descs = {blacksmith:'Forge weapons and tools',alchemy:'Brew potions and salves',crafting:'Craft materials and gear',store:'Buy and sell supplies',townhall:'Manage village affairs'};
+  document.getElementById('bp-desc').textContent = `Level ${buildingLevels[data.buildingId]} — ${descs[data.buildingId]||''}`;
+  const isWorkshop = data.buildingId==='crafting'||data.buildingId==='alchemy';
+  document.getElementById('bp-action').style.display = isWorkshop?'block':'none';
+  document.getElementById('bp-placeholder').style.display = isWorkshop?'none':'block';
+  $bpPanel.style.display='block';
+}
+window.closeBuildingPanel = ()=>{$bpPanel.style.display='none';activeBuildingId=null;};
+window.openCraftFromBuilding = ()=>{closeBuildingPanel();openCraft();};
+
+// ─── CRAFT PANEL ─────────────────────────────────
+window.openCraft = ()=>{
+  $craftPanel.style.display='block';$invPanel.style.display='none';
+  // Resources bar
+  document.getElementById('craft-resources').innerHTML = Object.entries(inventory).map(([k,v])=>`<div class="craft-res">${RES_ICONS[k]} ${k}: <b>${v}</b></div>`).join('');
+  // Recipe list
+  let html='';
+  Object.entries(RECIPES).forEach(([name,recipe])=>{
+    const can=Object.entries(recipe).every(([r,a])=>inventory[r]>=a);
+    html+=`<div class="recipe-row ${can?'can':'cant'}"><div><div class="recipe-name">${name}${craftedItems[name]?` (×${craftedItems[name]})`:''}</div><div class="recipe-cost">${Object.entries(recipe).map(([r,a])=>`${RES_ICONS[r]} ${a} ${r}`).join(' · ')}</div></div><button class="craft-btn ${can?'active':'disabled'}" onclick="doCraft('${name}')" ${can?'':'disabled'}>Craft</button></div>`;
+  });
+  document.getElementById('craft-list').innerHTML=html;
+};
+window.closeCraft = ()=>{$craftPanel.style.display='none';};
+window.doCraft = (name)=>{
+  const recipe=RECIPES[name];if(!recipe)return;
+  const can=Object.entries(recipe).every(([r,a])=>inventory[r]>=a);if(!can)return;
+  Object.entries(recipe).forEach(([r,a])=>{inventory[r]-=a;});
+  craftedItems[name]=(craftedItems[name]||0)+1;
+  updateResBar();notify(`Crafted ${name}!`);openCraft();
+};
+
+// ─── INVENTORY ───────────────────────────────────
+window.openInventory = ()=>{
+  $invPanel.style.display='block';$craftPanel.style.display='none';
+  document.getElementById('inv-grid').innerHTML = Object.entries(inventory).map(([k,v])=>`<div class="inv-cell"><span class="ic">${RES_ICONS[k]}</span><div><div class="nm">${k}</div><div class="ct">${v}</div></div></div>`).join('');
+  const crafted = Object.entries(craftedItems);
+  document.getElementById('inv-crafted-label').style.display = crafted.length?'block':'none';
+  document.getElementById('inv-crafted').innerHTML = crafted.map(([n,c])=>`<div class="crafted-row">⚒ ${n} × ${c}</div>`).join('');
+};
+window.closeInventory = ()=>{$invPanel.style.display='none';};
+
+// ─── SCENE TOGGLE ────────────────────────────────
+window.toggleScene = ()=>{
+  const target = currentSceneName==='village'?'forest':'village';
+  doTransition(target);
+};
+
+function doTransition(target){
+  $transition.style.display='flex';
+  $transText.textContent = target==='village'?'Returning to Hearthvale...':'Entering the Forest...';
+  $bpPanel.style.display='none';$craftPanel.style.display='none';$invPanel.style.display='none';
+  setTimeout(()=>{
+    currentSceneName=target;
+    const hero = target==='forest'?forestHero:villageHero;
+    if(target==='forest') hero.position.set(0,0,14); else hero.position.set(0,0,8);
+    positionCamera(hero);
+    $topBar.textContent = target==='forest'?'⛰ Enchanted Forest':'🏘 Hearthvale Village';
+    $btnScene.textContent = target==='forest'?'🏘 Village':'⛰ Forest';
+    $btnScene.className = 'action-btn btn-scene';
+    $transition.style.display='none';
+  },600);
+}
+
+// ─── POINTER INPUT ───────────────────────────────
+canvas.addEventListener('pointerdown', e=>{
+  const rect=canvas.getBoundingClientRect();
+  mouse.x=((e.clientX-rect.left)/rect.width)*2-1;
+  mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;
+
+  const scene = currentSceneName==='forest'?forestScene:villageScene;
+  const hero = currentSceneName==='forest'?forestHero:villageHero;
+
+  raycaster.setFromCamera(mouse,camera);
+  const hits=raycaster.intersectObjects(scene.children,true);
+  if(!hits.length)return;
+
+  const hit=hits[0];
+
+  // Exit portals
+  let obj=hit.object;
+  while(obj){
+    if(obj.name==='exitToVillage'||obj.name==='exitToForest'){
+      walkTarget=new THREE.Vector3(obj.position.x,0,obj.position.z);
+      isWalking=true;pendingAction={type:'exit',data:obj.name==='exitToVillage'?'village':'forest'};return;
+    }
+    obj=obj.parent;
+  }
+
+  // Gather nodes (forest)
+  if(currentSceneName==='forest'){
+    for(const nm of forestNodeMeshes){
+      if(hit.point.distanceTo(nm.position)<1.5 && !gatheredNodes.has(nm.userData.nodeId)){
+        walkTarget=new THREE.Vector3(nm.position.x,0,nm.position.z);
+        isWalking=true;pendingAction={type:'gather',data:nm.userData};return;
+      }
+    }
+  }
+
+  // Buildings (village)
+  if(currentSceneName==='village'){
+    for(const bm of villageBuildingMeshes){
+      if(hit.point.distanceTo(bm.position)<3){
+        walkTarget=new THREE.Vector3(bm.position.x+(bm.position.x>0?-1.5:1.5),0,bm.position.z+2);
+        isWalking=true;pendingAction={type:'building',data:bm.userData};return;
+      }
+    }
+  }
+
+  // Walk to ground point
+  const gp=hit.point.clone();gp.y=0;
+  const bounds=currentSceneName==='forest'?17:13;
+  gp.x=Math.max(-bounds,Math.min(bounds,gp.x));gp.z=Math.max(-bounds,Math.min(bounds,gp.z));
+  walkTarget=gp;isWalking=true;pendingAction=null;
+});
+
+canvas.addEventListener('pointermove', e=>{
+  if(currentSceneName!=='forest')return;
+  const rect=canvas.getBoundingClientRect();
+  mouse.x=((e.clientX-rect.left)/rect.width)*2-1;
+  mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;
+  raycaster.setFromCamera(mouse,camera);
+  const hits=raycaster.intersectObjects(forestScene.children,true);
+  let found=null;
+  for(const h of hits){for(const nm of forestNodeMeshes){if(h.point.distanceTo(nm.position)<1.5&&!gatheredNodes.has(nm.userData.nodeId)){found=nm.userData;break;}}if(found)break;}
+  if(found){$hoverLabel.textContent=`${found.label} — tap to gather`;$hoverLabel.style.display='block';}
+  else{$hoverLabel.style.display='none';}
+});
+
+// ─── ANIMATION LOOP ──────────────────────────────
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=clock.getDelta();
+  const time=clock.getElapsedTime();
+  const scene=currentSceneName==='forest'?forestScene:villageScene;
+  const hero=currentSceneName==='forest'?forestHero:villageHero;
+
+  // Walking
+  if(isWalking&&walkTarget){
+    const dir=new THREE.Vector3().subVectors(walkTarget,hero.position);dir.y=0;
+    const dist=dir.length();
+    if(dist<.3){
+      isWalking=false;walkTarget=null;
+      if(pendingAction){
+        if(pendingAction.type==='gather'&&!gatheredNodes.has(pendingAction.data.nodeId)){
+          gatherState={nodeId:pendingAction.data.nodeId,type:pendingAction.data.type,label:pendingAction.data.label,start:Date.now()};
+        }
+        if(pendingAction.type==='building') openBuildingPanel(pendingAction.data);
+        if(pendingAction.type==='exit') doTransition(pendingAction.data);
+        pendingAction=null;
+      }
+    }else{
+      dir.normalize();
+      hero.position.add(dir.multiplyScalar(Math.min(HERO_SPEED*dt,dist)));
+      hero.rotation.y=Math.atan2(dir.x,dir.z);
+      walkTime+=dt*8;
+      hero.userData.legs?.forEach((l,i)=>{l.rotation.x=Math.sin(walkTime+i*Math.PI)*.5;});
+      hero.userData.arms?.forEach((a,i)=>{a.rotation.x=Math.sin(walkTime+i*Math.PI+Math.PI/2)*.3;});
+    }
+  }else{
+    hero.position.y=Math.sin(time*2)*.03;
+    hero.userData.arms?.forEach(a=>{a.rotation.x=Math.sin(time*1.5)*.05;});
+    walkTime=0;
+  }
+
+  // Gathering
+  if(gatherState){
+    const elapsed=Date.now()-gatherState.start;
+    const progress=Math.min(elapsed/GATHER_TIME,1);
+    showGather(gatherState.label,gatherState.type,progress);
+    if(progress>=1){
+      gatheredNodes.add(gatherState.nodeId);
+      const amt=1+Math.floor(Math.random()*2);
+      inventory[gatherState.type]+=amt;
+      updateResBar();notify(`+${amt} ${gatherState.type}!`);
+      forestNodeMeshes.forEach(nm=>{if(nm.userData.nodeId===gatherState.nodeId)nm.visible=false;});
+      gatherState=null;hideGather();
+    }
+  }
+
+  // Particles
+  if(currentSceneName==='forest'&&forestParticles){
+    const p=forestParticles.geometry.attributes.position;
+    for(let i=0;i<p.count;i++){let y=p.getY(i);y+=dt*.3;if(y>6)y=1;p.setY(i,y);p.setX(i,p.getX(i)+Math.sin(time+i)*dt*.1);}
+    p.needsUpdate=true;
+  }
+
+  // Lantern glow + flag
+  scene.traverse(o=>{
+    if(o.name==='lanternGlow')o.material.emissiveIntensity=.6+Math.sin(time*3+o.id)*.3;
+    if(o.name==='flag')o.rotation.y=Math.sin(time*2)*.15;
+  });
+
+  // Exit portals
+  if(exitToVillage){exitToVillage.rotation.z=time*.5;exitToVillage.material.emissiveIntensity=.3+Math.sin(time*2)*.3;}
+  if(exitToForest){exitToForest.rotation.z=time*.5;exitToForest.material.emissiveIntensity=.3+Math.sin(time*2)*.3;}
+
+  // Stream
+  const stream=forestScene.getObjectByName('stream');
+  if(stream)stream.material.opacity=.4+Math.sin(time*1.5)*.15;
+
+  positionCamera(hero);
+  renderer.render(scene,camera);
+}
+
+// Respawn nodes
+setInterval(()=>{
+  if(gatheredNodes.size>0){
+    const first=gatheredNodes.values().next().value;gatheredNodes.delete(first);
+    forestNodeMeshes.forEach(nm=>{if(nm.userData.nodeId===first)nm.visible=true;});
+  }
+},15000);
+
+// Resize
+window.addEventListener('resize',()=>{
+  camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+// ─── GO ──────────────────────────────────────────
+init();
+
+</script>
+</body>
+</html>
